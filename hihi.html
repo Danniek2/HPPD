@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday</title>
+
+<style>
+body {
+  margin: 0;
+  background: black;
+  overflow: hidden;
+  font-family: Arial;
+}
+
+canvas {
+  position: absolute;
+}
+
+/* TEXT */
+.text {
+  position: absolute;
+  width: 100%;
+  top: 70%;
+  text-align: center;
+  color: pink;
+  font-size: 5vw;
+  font-style: italic;
+  text-shadow: 0 0 10px pink, 0 0 20px hotpink;
+}
+
+/* MÀN HÌNH MỞ */
+#overlay {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  background: black;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 6vw;
+  z-index: 999;
+  cursor: pointer;
+  transition: opacity 1s;
+}
+
+/* BLINK */
+#msg::after {
+  content: "|";
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  0%, 50%, 100% { opacity: 1; }
+  25%, 75% { opacity: 0; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="overlay">🎁 Tap để mở 🎁</div>
+
+<canvas id="canvas"></canvas>
+<div class="text" id="msg"></div>
+
+<script>
+var canvas = document.getElementById("canvas");
+var ctx = canvas.getContext("2d");
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+function getScale() {
+  return Math.min(canvas.width / 800, canvas.height / 600);
+}
+
+// ===== PARTICLE =====
+function Particle(x, y, color) {
+  this.x = x;
+  this.y = y;
+  this.size = Math.random() * 3 + 1;
+  this.speedX = (Math.random() - 0.5) * 4;
+  this.speedY = (Math.random() - 0.5) * 4;
+  this.color = color;
+}
+
+Particle.prototype.update = function() {
+  this.x += this.speedX;
+  this.y += this.speedY;
+  this.size *= 0.96;
+};
+
+Particle.prototype.draw = function() {
+  ctx.fillStyle = this.color;
+  ctx.beginPath();
+  ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+  ctx.fill();
+};
+
+var particles = [];
+
+// ===== PHÁO HOA =====
+function createFirework(x, y) {
+  for (let i = 0; i < 100; i++) {
+    particles.push(new Particle(x, y, `hsl(${Math.random()*360},100%,60%)`));
+  }
+}
+
+// ===== TRÁI TIM =====
+function drawHeart(x, y, size, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.bezierCurveTo(x, y - size/2, x - size, y - size/2, x - size, y);
+  ctx.bezierCurveTo(x - size, y + size/2, x, y + size, x, y + size*1.2);
+  ctx.bezierCurveTo(x, y + size, x + size, y + size/2, x + size, y);
+  ctx.bezierCurveTo(x + size, y - size/2, x, y - size/2, x, y);
+  ctx.fill();
+}
+
+// ===== BO GÓC =====
+function roundRect(x, y, width, height, radius) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  ctx.lineTo(x + radius, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// ===== BÁNH =====
+function drawCake() {
+  var scale = getScale();
+  var cx = canvas.width / 2;
+  var cy = canvas.height / 2;
+
+  ctx.fillStyle = "#ff69b4";
+  roundRect(cx - 120*scale, cy, 240*scale, 80*scale, 20*scale);
+
+  for (let i = -100; i <= 100; i += 20) {
+    ctx.beginPath();
+    ctx.arc(cx + i*scale, cy, 10*scale, 0, Math.PI);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "#ff85c1";
+  roundRect(cx - 90*scale, cy - 60*scale, 180*scale, 60*scale, 15*scale);
+
+  ctx.fillStyle = "#ffb6c1";
+  roundRect(cx - 60*scale, cy - 110*scale, 120*scale, 50*scale, 15*scale);
+
+  ctx.beginPath();
+  ctx.arc(cx, cy - 120*scale, 6*scale, 0, Math.PI * 2);
+  ctx.fillStyle = "red";
+  ctx.fill();
+
+  ctx.fillStyle = "white";
+  ctx.fillRect(cx - 4*scale, cy - 150*scale, 8*scale, 35*scale);
+
+  var flameSize = (5 + Math.random() * 3) * scale;
+  ctx.beginPath();
+  ctx.arc(cx, cy - 160*scale, flameSize, 0, Math.PI * 2);
+  ctx.fillStyle = "orange";
+  ctx.fill();
+}
+
+// ===== TEXT =====
+var text = "🎉 Happy Birthday Chị Thanh 🎂";
+var i = 0;
+
+function typeEffect() {
+  if (i < text.length) {
+    document.getElementById("msg").innerHTML += text.charAt(i);
+    i++;
+    setTimeout(typeEffect, 80);
+  }
+}
+
+// ===== OVERLAY CLICK =====
+var overlay = document.getElementById("overlay");
+
+overlay.addEventListener("click", function() {
+  overlay.style.opacity = "0";
+
+  // nổ pháo hoa trung tâm
+  createFirework(canvas.width/2, canvas.height/2);
+
+  setTimeout(() => {
+    overlay.style.display = "none";
+    typeEffect();
+  }, 1000);
+});
+
+// ===== LOOP =====
+function animate() {
+  ctx.fillStyle = "rgba(0,0,0,0.2)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  drawCake();
+
+  for (let i = 0; i < particles.length; i++) {
+    particles[i].update();
+    particles[i].draw();
+  }
+
+  particles = particles.filter(p => p.size > 0.5);
+
+  if (Math.random() < 0.04) {
+    createFirework(Math.random()*canvas.width, Math.random()*canvas.height/2);
+  }
+
+  if (Math.random() < 0.1) {
+    drawHeart(Math.random()*canvas.width, canvas.height, 10, "pink");
+  }
+
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>
